@@ -2,16 +2,18 @@
 
 > Agents communicate through files on disk, not through messages or shared memory. The filesystem is the message bus.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../../README.md#maintained-re-checked-december-2026), they win.*
+
 **Category**: Communication | **Complexity**: Low | **Prerequisite**: None
 
 ---
 
 ## Problem
 
-AI coding tools (Claude Code, Codex, etc.) give you subagents that are:
-- **Stateless** -- no memory between invocations
-- **Isolated** -- no peer-to-peer messaging
-- **Ephemeral** -- session can die at any time
+When work crosses between tools (a Claude Code session and a Codex run), the workers:
+- **Start fresh** -- a new `codex exec` run remembers nothing from the last one
+- **Can't message each other** across the tool boundary
+- **Can die at any time** -- and take their context with them
 
 You need a coordination mechanism that survives all of this.
 

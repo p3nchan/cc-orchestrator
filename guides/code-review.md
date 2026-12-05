@@ -6,7 +6,7 @@
 
 ## Problem
 
-Most AI coding workflows generate code, then ask the same model to "review" it. That feels disciplined, but the review is structurally weak. Research from Self-Correction Bench measured a 64.5% blind spot rate. A 2026 self-attribution study found models were 5x more likely to approve their own output, including prompt-injected content. If the reviewer shares the generator's assumptions, the important mistakes are the ones most likely to survive.
+Most AI coding workflows generate code, then ask the same model to "review" it. That feels disciplined, but the review is structurally weak: if the reviewer shares the generator's assumptions, the important mistakes are the ones most likely to survive. Research shows the same shape in a narrower setting: [Self-Correction Bench](https://arxiv.org/abs/2507.02778) found 14 open-source, non-reasoning models fixed errors far more often when the errors came from outside than when identical errors were their own (a 64.5% "blind spot"). That's self-correction, not code review, so read it as a direction, not a rate.
 
 ## The Core Shift
 
@@ -24,19 +24,17 @@ Every review should start from:
 - interface contract
 - tests or scenarios
 
-Without that, the process becomes circular. Research discussed in arXiv 2603.25773 makes the point bluntly: AI code review without executable specifications is structurally circular because both generator and reviewer reason from the same artifact.
-
-When researchers injected domain-opaque bugs, AI review without specs ranged from 0% to 100% detection. With BDD-style scenarios as the spec, detection hit 100%.
+Without that, the process becomes circular: generator and reviewer both reason from the same artifact and the same unstated intent, so the reviewer can only check the code against itself. Tests and scenarios give the review something outside both models to check against.
 
 ### 2. Use a different model family for review
 
-Research from Kim et al. in 2025 across 350+ LLMs found models agreed on errors about 60% of the time, and same-family error correlation was higher than cross-family correlation. That is the practical reason to use Claude reviewing GPT code, or GPT reviewing Claude code.
+Models tend to make the same mistakes as their relatives: models from the same provider, or with the same base architecture, have more correlated errors (Kim et al., ["Correlated Errors in Large Language Models"](https://proceedings.mlr.press/v267/kim25e.html), ICML 2025). That is the practical reason to have Claude review GPT code, or GPT review Claude code.
 
-There is a limit, though. Research from Goel et al. at ICML 2025 found up to 90% output similarity among top frontier models. Cross-family review helps, but it does not erase universal blind spots. MMLU-Pro includes 160 problems that all 37 tested LLMs answered incorrectly.
+There is a limit, though. As models get more capable, their mistakes get more similar (Goel et al., ["Great Models Think Alike and this Undermines AI Oversight"](https://proceedings.mlr.press/v267/goel25b.html), ICML 2025). Cross-family review helps; it doesn't erase blind spots every model shares, which is why the executable criteria in step 1 come first.
 
 ### 3. Keep the review team small
 
-Two reviewers is the practical ceiling. Human code review research summarized by Sauer et al. found extra reviewers are usually not cost-justified. Defect detection drops sharply after 200-400 LOC and after roughly 60 minutes of focused review. The meta result also found explicitly assigning a single reviewer reduced review time by 11.6%.
+Two reviewers is the practical ceiling. In a large inspection experiment, four reviewers took significantly more effort than two ([Porter et al., 1997](https://users.ece.utexas.edu/~perry/education/SE-Intro/porter-tse23.pdf)). Reviewers also find fewer defects per line once a review runs past about 200 lines (SmartBear, *Best Practices for Peer Code Review*, reporting its study of code review at Cisco). Keep each review small.
 
 In practice:
 
@@ -71,7 +69,20 @@ Fewer stages with higher independence beat more stages with weak independence. T
 
 ### 6. Use ensembles only when the task justifies it
 
-Research on ensemble coding systems shows the upside is real. EnsLLM reached 90.2% on HumanEval versus 83.5% for the best single model. But that gain comes from carefully designed independence plus validation, not from adding reviewers indefinitely.
+Ensembles of generators or reviewers can beat the best single model, but the gain comes from designed independence plus validation, not from adding reviewers indefinitely. One fresh cross-family reviewer covers most work; save a second, blind reviewer for changes that are irreversible or security-sensitive.
+
+### 7. What the reviewer returns
+
+Give the reviewer the artifact itself, not the writer's summary: a summary carries the writer's blind spots into the review. Ask for a verdict per finding:
+
+| Verdict | Meaning |
+|---|---|
+| **LGTM** | Checked, nothing found. Zero findings is a valid result. |
+| **Concern** | A plausible risk the evidence doesn't establish. You may accept it as a named risk. |
+| **Bug** | Blocks acceptance. Needs a supported counterexample, a violated requirement, or a trust-boundary, data-loss or security defect. |
+| **Escalate** | A decision the reviewer can't make: scope, trade-off, or something only the owner knows. |
+
+Each finding names its trigger, how likely it is, the fix cost, and the `file:line` it rests on. Over-building is a finding too.
 
 ## Practical Review Checklist
 
@@ -79,7 +90,7 @@ Use a checklist built from the spec, not from reviewer intuition:
 
 | Check | Example |
 |------|---------|
-| **Acceptance criteria** | "Does invalid currency input return the documented error?" |
+| **Acceptance criteria** | "Does invalid date input return the documented error?" |
 | **Interface contract** | "Did the function signature or response schema change?" |
 | **Regression risk** | "What existing path breaks if this branch executes?" |
 | **Test integrity** | "Were tests weakened to get green?" |
@@ -105,13 +116,13 @@ Repeated review without new information just compounds the failure rate.
 
 **Fix**: Cap review loops. Escalate when the loop stops adding evidence.
 
-## Real-World Example
+## Example (illustrative)
 
-A team shipping a payment reconciliation fix skipped self-review and went straight to cross-family review:
+A team shipping a webhook deduplication fix skipped self-review and went straight to cross-family review:
 
-1. Generator implemented the patch and added tests for duplicate settlement events.
+1. Generator implemented the patch and added tests for duplicate webhook deliveries.
 2. Reviewer from a different family ignored the prose and checked the acceptance criteria line by line.
-3. Review caught one real issue: the "idempotent" handler still mutated the ledger on retry.
+3. Review caught one real issue: the "idempotent" handler still wrote a second order row on retry.
 4. The fix loop changed one code path, not the tests.
 5. Second review pass found no further spec violations, and the patch shipped.
 

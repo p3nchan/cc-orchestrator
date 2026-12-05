@@ -2,6 +2,8 @@
 
 > Track failures per tool or API provider. Three consecutive failures = stop calling. Wait, then probe once. This prevents the most expensive failure mode in multi-agent systems: cascading retry storms.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../../README.md#maintained-re-checked-december-2026), they win.*
+
 **Category**: Error Handling | **Complexity**: Medium | **Prerequisite**: None
 
 ---
@@ -70,36 +72,7 @@ The orchestrator checks this file before dispatching any task that uses the prov
 
 ### For code-based orchestrators
 
-```python
-class CircuitBreaker:
-    def __init__(self, threshold=3, window_sec=60, cooldown_sec=300):
-        self.threshold = threshold
-        self.window = window_sec
-        self.cooldown = cooldown_sec
-        self.failures = []
-        self.state = "CLOSED"
-        self.open_until = None
-
-    def record_failure(self):
-        now = time.time()
-        self.failures = [t for t in self.failures if now - t < self.window]
-        self.failures.append(now)
-        if len(self.failures) >= self.threshold:
-            self.state = "OPEN"
-            self.open_until = now + self.cooldown
-
-    def record_success(self):
-        self.failures = []
-        self.state = "CLOSED"
-
-    def can_call(self):
-        if self.state == "CLOSED":
-            return True
-        if self.state == "OPEN" and time.time() >= self.open_until:
-            self.state = "HALF_OPEN"
-            return True  # Allow one probe
-        return False
-```
+Use a maintained library or keep the state table above as your spec. If you write your own, test the transition that hand-rolled versions most often get wrong: a failed HALF-OPEN probe must go straight back to OPEN with a longer cooldown. A version that only re-opens after N failures inside the rolling window stays HALF-OPEN forever and never lets another call through. The thresholds in the configuration table are illustrative.
 
 ## Multi-Provider Failover
 

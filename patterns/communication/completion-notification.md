@@ -2,6 +2,8 @@
 
 > Every agent must report "done" or "failed" immediately and explicitly when a task finishes. This is a mandatory protocol, not a courtesy.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../../README.md#maintained-re-checked-december-2026), they win.*
+
 **Category**: Communication | **Complexity**: Low | **Prerequisite**: None
 
 ---

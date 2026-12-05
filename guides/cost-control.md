@@ -2,13 +2,15 @@
 
 > Every task has a budget. Every retry costs money. Every bloated prompt wastes tokens. Cost control is not optional -- it's the difference between a sustainable system and one that bankrupts you in a week.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../README.md#maintained-re-checked-december-2026), they win.*
+
 ---
 
 ## Three Levels of Cost Control
 
 | Level | Mechanism | Impact |
 |-------|-----------|--------|
-| **Per-task** | Budget field in task envelope (max tool calls, max tokens) | Prevents runaway individual tasks |
+| **Per-task** | Deadline and stop condition in the task envelope | Prevents runaway individual tasks |
 | **Per-project** | Daily/weekly cap tracked in status.md | Prevents any single project from dominating spend |
 | **System-wide** | Circuit breaker + model selection + context pruning | Reduces baseline cost across everything |
 
@@ -128,7 +130,7 @@ Three retries of an Opus call = 4x the cost of the original call (original + 3 r
 
 "I want the best results."
 
-**Fix**: Use the [Model Selection](model-selection.md) two-tier rule. Opus for judgment, Sonnet/Haiku for execution.
+**Fix**: Match the model to the task's role and risk; see [Model Selection](model-selection.md).
 
 ### 3. Spawning agents for trivial tasks
 
@@ -152,7 +154,7 @@ Spawning 5 agents in parallel seems efficient. But if they all hit the same API,
 
 The task has no budget limit. The agent explores for 30 tool calls when 10 would have sufficed.
 
-**Fix**: Always set a max tool calls in the task envelope. If the agent needs more, it should report back, not keep going.
+**Fix**: Give the task a deadline and a stop condition in the envelope. If the agent runs past them, it should report back, not keep going.
 
 ## Cost Tracking
 
@@ -200,7 +202,7 @@ These four changes cover ~80% of possible savings:
 1. **Model selection** (expensive for judgment, cheap for execution) → 40-60% savings
 2. **Path-passing instead of content injection** → 20-30% fewer input tokens
 3. **Phase compression** → 15-25% fewer tokens in long sessions
-4. **Budget limits in task envelopes** → prevents outlier costs
+4. **Deadlines in task envelopes** → prevents outlier costs
 
 Everything else (caching, batching, fine-tuning) is optimization beyond the basics.
 

@@ -1,6 +1,8 @@
 # Task Envelope Template (Lightweight)
 
-For simple tasks that need < 5 tool calls. Use the [full template](task-envelope.md) for anything more complex.
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../README.md#maintained-re-checked-december-2026), they win.*
+
+For small, well-understood tasks. Use the [full template](task-envelope.md) for anything more complex.
 
 ---
 
@@ -19,7 +21,7 @@ For simple tasks that need < 5 tool calls. Use the [full template](task-envelope
 
 | Signal | Template |
 |--------|----------|
-| < 5 expected tool calls | Lightweight |
+| One file, known fix | Lightweight |
 | Single clear objective | Lightweight |
 | No risk of side effects | Lightweight |
 | Multiple acceptance criteria | Full |

@@ -2,6 +2,8 @@
 
 > Every subagent must report its status in a standard format. No silent failures. No ambiguous outcomes. If it ran, it reports.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../../README.md#maintained-re-checked-december-2026), they win.*
+
 **Category**: Observability | **Complexity**: Low | **Prerequisite**: [Task Envelope](../coordination/task-envelope.md)
 
 ---

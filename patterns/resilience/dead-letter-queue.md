@@ -2,6 +2,8 @@
 
 > When a task fails all retries and hits the circuit breaker, don't drop it. Park it in a dead letter queue for later retry when conditions change.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../../README.md#maintained-re-checked-december-2026), they win.*
+
 **Category**: Resilience | **Complexity**: Low | **Prerequisite**: [Circuit Breaker](circuit-breaker.md)
 
 ---

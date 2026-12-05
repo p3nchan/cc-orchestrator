@@ -20,7 +20,7 @@ Use this when an agent hits a Gate-tier action and needs human approval.
 
 **Cost**: {Estimated cost of each option, if relevant}
 
-**Default**: If no response in {timeframe} -> {safest default action}
+**While waiting**: {What stays blocked, and which other authorized work continues}
 ```
 
 ---
@@ -44,7 +44,7 @@ to v2, but v2 has a breaking change in the auth flow.
 
 **Cost**: A ~$0.50, B ~$0.75 (staging + migration), C ~$1.50
 
-**Default**: If no response in 24h -> proceed with B.
+**While waiting**: the migration stays paused; I'm continuing with the unrelated pipeline tasks.
 ```
 
 ---
@@ -53,5 +53,5 @@ to v2, but v2 has a breaking change in the auth flow.
 
 - **The human should be able to reply with a single letter.** Don't make them think from scratch.
 - **Always include a recommendation.** "What do you think?" is not helpful. "I recommend B because X" is.
-- **Always include a default with timeout.** Work shouldn't stall indefinitely waiting for a response.
+- **Say what waits and what continues.** A gate blocks this decision, not all work. Silence never approves the decision; if a timeout should trigger an action, that authority has to be granted ahead of time.
 - **Keep it short.** If the decision card exceeds half a page, you're providing too much detail.

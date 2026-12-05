@@ -2,6 +2,8 @@
 
 > The ceiling on AI-generated code is usually the spec, not the model. If the brief is weak, better review stages only help you fail more carefully.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../README.md#maintained-re-checked-december-2026), they win.*
+
 ---
 
 ## Problem
@@ -104,20 +106,20 @@ You spend more time filling templates than solving the problem.
 
 **Fix**: Match the process to the complexity tier.
 
-## Real-World Example
+## Example (illustrative)
 
-A team needed an agent to add a reconciliation endpoint to an internal finance tool.
+A team needed an agent to add a sync endpoint to an internal inventory tool.
 
 The weak version of the brief was:
 
-> "Add an endpoint to reconcile delayed settlements."
+> "Add an endpoint to sync delayed stock updates."
 
 The Structured Handoff version was:
 
-- **Objective**: Add a reconciliation endpoint for delayed settlements without mutating already-booked ledger rows
-- **Context**: Existing system retries settlement callbacks and runs daily repair jobs
+- **Objective**: Add a sync endpoint for delayed stock updates without overwriting already-confirmed counts
+- **Context**: Existing system retries supplier callbacks and runs nightly repair jobs
 - **Acceptance Criteria**: Duplicate callbacks are idempotent, unmatched records are quarantined, and repair jobs emit audit events
-- **Interface Contract**: Existing settlement schema cannot change
+- **Interface Contract**: Existing stock schema cannot change
 - **Anti-patterns**: No silent auto-merge, no test weakening, no hidden retry loop
 - **Review Checklist**: Verify duplicate handling, audit trail, and rollback behavior
 

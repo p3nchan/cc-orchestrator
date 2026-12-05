@@ -2,6 +2,8 @@
 
 > Before any high-risk operation or at the end of any significant phase, write a checkpoint. When a session crashes, you resume from the checkpoint instead of starting over.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../../README.md#maintained-re-checked-december-2026), they win.*
+
 **Category**: Resilience | **Complexity**: Medium | **Prerequisite**: [File Blackboard](../coordination/file-blackboard.md)
 
 ---

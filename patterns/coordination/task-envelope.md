@@ -1,6 +1,6 @@
 # Task Envelope
 
-> Every subagent task is wrapped in a structured envelope: goal, acceptance criteria, inputs, allowed tools, budget, and stop conditions. No more "just figure it out" prompts.
+> Every subagent task is wrapped in a structured envelope: one deliverable, one way to check it, and one point where the worker stops. No more "just figure it out" prompts.
 
 **Category**: Task Decomposition | **Complexity**: Low | **Prerequisite**: [File Blackboard](file-blackboard.md)
 
@@ -28,14 +28,14 @@ Package every task as a **Task Envelope** -- a structured brief that tells the s
 - **Inputs**: File paths + one-line summaries (not full contents)
 - **Allowed Tools**: Explicit list of permitted operations
 - **Risk Level**: low / medium / high
-- **Budget**: Max iterations, max tool calls, or deadline
+- **Deadline**: When to stop and report where you are
 - **Checkpoint**: When to save intermediate progress
 - **Stop Conditions**: When to give up and report back
 ```
 
 ### Lightweight Envelope
 
-For simple tasks (< 5 tool calls expected):
+For small, well-understood tasks:
 
 ```markdown
 ## Task: {task-id}
@@ -45,6 +45,18 @@ For simple tasks (< 5 tool calls expected):
 - **Stop if**: Condition to bail out
 ```
 
+### Three brief shapes
+
+The envelope above is the **worker** shape: execute within scope, flag issues. Two other jobs need different briefs:
+
+| Shape | For | Fields |
+|---|---|---|
+| **Worker** | Building, fixing, researching | Goal · Inputs · Forbidden · Output format · Acceptance criteria · Stop condition |
+| **Advisor** | Challenging a plan or spec before you build | Decision context · What you need (with a concrete proposal to attack) · Constraints · What would change your mind |
+| **Supporter** | Mechanical batches a script can check | Exact input · Exact output format · What to do on an error · Nothing else |
+
+Whatever the shape: one deliverable, one acceptance check, one stop condition. If a task has two deliverables or mixes exploring with building, split it. A long file list is a reason to check the scope, not a split rule.
+
 ## Field Guide
 
 | Field | Purpose | Bad Example | Good Example |
@@ -53,7 +65,7 @@ For simple tasks (< 5 tool calls expected):
 | Acceptance Criteria | How to verify done | (none) | "Output has >= 3 rows, includes latency and cost columns" |
 | Inputs | What to read | "Check the project files" | "`data/api-bench.json` (latency benchmarks, 50 entries)" |
 | Allowed Tools | Scope guard | (none) | "Read files, run tests. No web requests, no file deletion." |
-| Budget | Cost ceiling | (none) | "Max 10 tool calls" |
+| Deadline | When to stop | (none) | "If it isn't done in 30 minutes, stop and report where you are" |
 | Stop Conditions | When to bail | (none) | "If benchmark file is missing, report and stop" |
 
 ## Decomposition Principles
@@ -65,9 +77,9 @@ If a task fails, you should be able to re-run it without affecting other tasks. 
 - Each task reads its own inputs and writes its own outputs
 - Dependencies are serial (task B waits for task A), not entangled
 
-### 2. Estimate tool calls -- split if > 10
+### 2. Split a task that does two things
 
-A task that needs 10+ tool calls is likely doing two things. Split it. Smaller tasks are cheaper to retry and easier to validate.
+Two deliverables, or exploring and building in the same run, means two tasks. Split it. One change spread over a few files is still one task. Smaller tasks are cheaper to retry and easier to validate.
 
 ### 3. Dependencies = serial. No dependencies = parallel.
 
@@ -106,9 +118,8 @@ Subagent returns →
   Meets acceptance criteria?
     Yes → Accept, write to global state
     No →
-      First retry? → Give specific feedback, retry
-      Second retry? → Give specific feedback, retry
-      Third time? → Accept partial result or escalate
+      First failure? → Give specific feedback, retry once
+      Second failure? → Change the plan: split the task, fix the brief, or escalate
 ```
 
 ### Give specific feedback on retry
@@ -123,15 +134,7 @@ Tell the subagent **what's missing**, not just that it's wrong.
 
 ## Cost Impact
 
-Task envelopes reduce cost in three ways:
-
-| Mechanism | Saving |
-|-----------|--------|
-| Scoped inputs (paths, not full files) | 40-60% fewer input tokens |
-| Budget limits (max tool calls) | Prevents runaway exploration |
-| Acceptance criteria (clear "done") | Fewer retry rounds |
-
-A well-written envelope typically saves 2-3x the tokens of an unstructured prompt, because the subagent doesn't waste cycles figuring out what you want.
+Task envelopes cut cost in three ways: scoped inputs (paths, not pasted files) keep prompts small; a deadline stops runaway exploration; clear acceptance criteria mean fewer retry rounds.
 
 ## Advanced: Structured Handoff Schema
 
@@ -146,7 +149,7 @@ When the task is complex, a normal envelope is still not enough. Add a **Structu
 - **Review Checklist**: What the reviewer must verify
 ```
 
-This is especially useful when the task will pass through multiple agents. Research on MetaGPT suggests the real gain came from SOP-style structured outputs, not from giving agents fancy role personas. The format constrained what downstream agents could misread.
+This is especially useful when the task will pass through multiple agents. In [MetaGPT](https://arxiv.org/abs/2308.00352), intermediate structured outputs significantly raised the success rate of code generation. A fixed format limits what downstream agents can misread.
 
 ### For algorithm work
 

@@ -2,6 +2,8 @@
 
 > Every failure is data. Track it, analyze it, prevent it from recurring. Systems that don't learn from failures repeat them.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../README.md#maintained-re-checked-december-2026), they win.*
+
 ---
 
 ## The Error Learning SOP
@@ -119,7 +121,7 @@ Run a brief retrospective weekly (or after completing a major task). Cover:
 | Metric | This Week | Target |
 |--------|-----------|--------|
 | Task success rate | 87% | > 85% |
-| Escalation rate | 12% | 10-15% |
+| Gates approved without reading | 0 | 0 |
 | Avg retries per task | 1.3 | < 2 |
 | Cost per successful task | $0.45 | Improving |
 
@@ -154,7 +156,7 @@ Models improve. A guardrail you added because GPT-4 couldn't handle X might be u
 | Metric | Target | What It Tells You |
 |--------|--------|-------------------|
 | Task success rate | > 85% | Overall system health |
-| Escalation rate | 10-15% | Autonomy calibration |
+| Gates approved without reading | 0 | Some gates should be notifications ([HITL Escalation](../patterns/communication/hitl-escalation.md)) |
 | Average retries per task | < 2 | Error handling efficiency |
 | Cost per successful task | Declining trend | System optimization over time |
 | Stall rate (tasks stuck > 4h) | < 5% | Deadlock and timeout detection |
@@ -164,4 +166,4 @@ Track these weekly. Trends matter more than absolute numbers. A rising retry rat
 
 ---
 
-*See also: [Error Handling Guide](error-handling.md) for classification and response, [HITL Escalation](../patterns/communication/hitl-escalation.md) for calibrating the escalation rate.*
+*See also: [Error Handling Guide](error-handling.md) for classification and response, [HITL Escalation](../patterns/communication/hitl-escalation.md) for what a worker may decide alone.*

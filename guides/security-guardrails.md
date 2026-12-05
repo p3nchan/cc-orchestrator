@@ -19,18 +19,22 @@ Every subagent gets the minimum permissions needed for its task. Nothing more.
 
 ### Implementing permissions
 
-For AI coding agents, permissions are enforced through the task envelope:
+Four layers do four different jobs. Only the middle two enforce anything.
 
-```markdown
-- **Allowed Tools**: Read files, search code, run tests
-- **Forbidden**: Do not write files, do not execute shell commands, do not access paths outside /project/
-```
+| Layer | Example | What it does |
+|---|---|---|
+| **Instructions** | "Do not write outside `src/`" in the brief | Tells the model what you want. A model that misreads the scope, or follows text planted in a file it reads, ignores it. |
+| **Sandbox** | Codex `--sandbox workspace-write` with `-C <task-dir>` | Blocks writes outside the task directory, except the temp folders (`/tmp`, `$TMPDIR`) and any writable folders your config adds, and turns shell network off. Reads are not confined: a worker can read files outside `-C`. |
+| **Tool exposure** | `--disable apps --disable plugins`, `-c 'web_search="disabled"'` | Removes connected tools (code hosting, deploys) that would otherwise be callable with approvals off, and the hosted web tool, which in our Codex 0.172.0 tests was on and outside the network switch. MCP servers configured for the project are another surface; check them before an unattended run. |
+| **Post-run check** | `verify.py`, a full listing of the task dir (`ls -la`, `find`), a scan of outputs for things that shouldn't leave | Catches what happened. It can reject an artifact; it can't undo a call that already went out. |
 
-The model will generally respect these constraints. For critical operations, add verification: the orchestrator checks what the subagent actually did before accepting.
+Write the brief's constraints anyway: they keep an honest worker on track. But count on the sandbox and the tool list to stop a confused one, and on the post-run check to tell you what it did. See [Orchestrating Codex](orchestrating-codex.md) for the flags.
 
 ## Path Restrictions
 
-### Never accessible by subagents
+### Keep these out of the worker's reach
+
+The sandbox limits writes, not reads, so listing these paths in a brief doesn't hide them. With shell network or the web tool on, anything the worker can read can leave the machine. Run the worker as a user or in a container that can't read them.
 
 | Path Pattern | Contains |
 |-------------|----------|
@@ -38,6 +42,8 @@ The model will generally respect these constraints. For critical operations, add
 | `~/.gnupg/` | GPG keys |
 | `~/.aws/` | AWS credentials |
 | `~/.config/gh/` | GitHub tokens |
+| `~/.codex/` | Codex CLI login. A worker run as its own user needs its own login; use one you can revoke. |
+| `~/.claude/` | Claude Code login |
 | `*.env` | Environment variables with secrets |
 | `credentials.*`, `secrets.*` | Application secrets |
 

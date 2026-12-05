@@ -1,0 +1,9 @@
+{
+  "name": "cc-orchestrator",
+  "version": "1.0.0",
+  "description": "Run Claude Code as the orchestrator and Codex CLI as a headless worker: brief, launch, verify, review, accept.",
+  "author": { "name": "Penna", "url": "https://penchan.co" },
+  "homepage": "https://penchan.co/en/ai/openclaw/cc-orchestrator/",
+  "repository": "https://github.com/p3nchan/cc-orchestrator",
+  "license": "MIT"
+}

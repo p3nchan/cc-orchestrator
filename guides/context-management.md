@@ -2,11 +2,13 @@
 
 > Context is an operational risk, not just a prompting concern. Bloated context causes hallucinations, increases cost, and slows down every interaction. Manage it actively.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../README.md#maintained-re-checked-december-2026), they win.*
+
 ---
 
 ## Core Principle
 
-**Subagents are stateless functions.** They receive input, produce output, and terminate. Every token in their prompt costs money and affects quality. Keep prompts lean.
+**Treat each worker run as a function call.** It gets its input, produces output, and ends; anything it needs has to be in the brief or in a file the brief points to. Every token in the prompt costs money and affects quality. Keep prompts lean.
 
 ## The Three-Layer Memory Model
 
@@ -126,7 +128,7 @@ The orchestrator decides what to pass forward. It can:
 - Correct errors before they propagate
 - Translate between different agents' output formats
 
-**Subagents never read each other's output directly.** The orchestrator reads, validates, and selectively passes relevant information.
+**The orchestrator decides what each worker sees.** It reads, validates, and selectively passes results on. The exception is review: a reviewer reads the original artifact, not someone's summary of it.
 
 ## Anti-Patterns
 

@@ -4,39 +4,39 @@
 
 # cc-orchestrator
 
-> **🐧 English** — [README.md](README.md) · [中文長文](https://penchan.co/ai/openclaw/orchestration-playbook/)
+> **🐧 English** · [README.md](README.md) · 文章：[中文](https://penchan.co/ai/openclaw/cc-orchestrator/) · [English](https://penchan.co/en/ai/openclaw/cc-orchestrator/)
 
-**用 Claude Code 當 orchestrator，把 Codex CLI 當 worker。中間那層官方文件留給你自己摸的東西，這份 repo 全部記下來了。**
+**用 Claude Code 當 orchestrator，把 Codex CLI 當 worker。官方文件沒寫、要你自己摸的那一層，這份 repo 都記下來了。**
 
-如果你已經在用 Claude Code 開 subagent，簡單那半你已經會：「叫一個 subagent 去做 X」。難的那半在外圍——什麼時候交給 Codex 比交給 Claude subagent 划算、effort tier 怎麼選才能讓週度 credit 撐到下週、sandbox 怎麼準確處理你的 `npm install`、stdout 報的成功要怎麼用三個訊號交叉驗。這份 repo 就在處理這一層。
+如果你已經在用 Claude Code 開 subagent，簡單的那一半你已經會了：「叫一個 subagent 去做 X」。難的是周邊的另一半：什麼時候該交給 Codex 而不是 Claude subagent、哪些 flag 能讓 headless worker 待在自己的範圍裡、`npm install` 怎麼在 sandbox 裡正常跑，還有「跑完了」和「可以收」差在哪裡。這份 repo 處理的就是這一層。
 
 ---
 
 ## 為什麼有這個 repo
 
-2026 年最能打的兩條 AI coding stack——Anthropic 的 Claude Code 和 OpenAI 的 Codex CLI——當初各自獨立設計。它們各有官方文件，**兩個放在一起怎麼跑**這件事住在你的 terminal history 裡。
+2026 年最強的兩套 AI coding 工具，Anthropic 的 Claude Code 和 OpenAI 的 Codex CLI，當初是各自獨立設計的。兩邊各有官方文件，**兩個放在一起怎麼跑**，只存在你的 terminal history 裡。
 
-兩邊都摸過幾週後，自然會分出一個分工：
+兩邊都用過幾週之後，自然會分出這樣的分工：
 
-- **Claude Code 在上面**：規劃、審查、把 spec 抓在手上、決定什麼叫「做完了」。
-- **Codex CLI 在下面**：寫 code、refactor、生 tests、跑長 edits。
+- **Claude Code 在上面**：規劃、審查、掌握 spec、決定什麼叫「做完了」。
+- **Codex CLI 在下面**：寫 code、refactor、寫 tests、做大範圍的修改。
 
-寫成投影片很乾淨。實際做下去縫隙到處都是——sandbox 邊界、effort tier 成本、observability、hook 的漏洞、`/compact` 怎麼把一個跑了 30 分鐘的 session 弄死、`--full-auto` 是一個具體的 approval policy 而不是「什麼都不問」。這份 repo 把這些事情的工作筆記，整理成你能直接抄走的 pattern。
+寫成投影片很漂亮，實際做起來到處都要自己接：sandbox 邊界、approval policy、怎麼判斷一次 run 的結果、後續工作怎麼接著跑。今年 4 月還能用的 flag，今天甚至直接解析失敗。這份 repo 把實際操作的筆記整理成一套可以照著做的流程。
 
 ## 這份 repo 適合誰
 
-- Claude Code 是你每天的 daily driver，想開始用 Codex CLI 當 worker，需要一份起手規則可以擴。
-- 你撞到 Codex sandbox 報錯，想快速判斷是 path、network、還是 policy 的問題——把整個下午留給出貨而不是猜題。
-- 你想要 orchestration pattern 在出事的時候大聲喊出來，讓你能對著真訊號做事。
+- Claude Code 是你每天的主力工具，想開始讓 Codex CLI 當 worker，需要一套起手規則再慢慢擴充。
+- 你遇到 Codex sandbox 的錯誤訊息，想快速判斷是 path、network 還是 policy 的問題，省下時間做正事，不用一直猜。
+- 你希望 orchestration 出事時會明確顯示錯誤，讓你能根據真實訊號處理。
 
 ## 涵蓋範圍
 
-| 主題 | 在哪查 |
+| 主題 | 在哪裡 |
 |---|---|
-| Operational pattern + prompt template（markdown，免安裝） | **這裡** |
+| orchestrator 和 worker 之間的完整流程，附可執行範例 | **這裡** |
 | Codex CLI 入門（首次安裝、基本呼叫） | [Codex CLI 官方文件](https://developers.openai.com/codex/) |
-| Claude Code 入門（session、subagent、tool 用法） | [Anthropic Claude Code 文件](https://docs.claude.com/en/docs/claude-code/overview) |
-| 已驗版本 | Codex CLI 0.124 + Claude Code 2026 年 4 月版。抽象 pattern 可移植，操作細節（effort tier、hook event 名稱、sandbox flag）對應這兩個版本。 |
+| Claude Code 入門（session、subagent、tool 用法） | [Claude Code 官方文件](https://code.claude.com/docs/en/overview) |
+| 測試版本 | 下面列為**持續維護**的檔案，在 2026 年 12 月用 Codex CLI 0.172.0 和 Claude Code 2.1 重新確認過。**背景資料**是 2026 年 3 到 4 月寫的，沒有重新驗證。 |
 
 ---
 
@@ -44,161 +44,142 @@
 
 5 分鐘版本：
 
-1. 讀 **[guides/orchestrating-codex.md](guides/orchestrating-codex.md)**——主打 guide（即將推出，目前只有大綱）。完成後會涵蓋 4-Lane 模型（local · worktree · cloud · MCP+hooks）、effort 怎麼選、一個能跑的 dispatch 長什麼樣。
-2. 掃過 **[patterns/coordination/file-blackboard.md](patterns/coordination/file-blackboard.md)**——所有 multi-agent 系統都需要一個，這裡用的是這版。
-3. 找一個你正在卡的具體問題，跳到對應 pattern。
+1. 讀 **[guides/orchestrating-codex.md](guides/orchestrating-codex.md)**，這是主要指南：從 brief 到驗收的整個流程，以及每個 flag 為什麼要加。
+2. 跑 **[examples/cc-orchestrate-cod/](examples/cc-orchestrate-cod/)** 的範例：先 `./run.sh --preflight`，再跑範例任務。
+3. 挑一個你現在真的遇到的問題，直接看對應的檔案。
 
 1 小時版本：
 
-| 你卡在…                             | 讀這個                                                                                                                                                         |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 怎麼包一個 task envelope，讓 Codex 跑在軌上 | [Task Envelope](patterns/coordination/task-envelope.md)                                                                                                     |
-| Codex 一直 retry 把 credit 燒光       | [Circuit Breaker](patterns/resilience/circuit-breaker.md)                                                                                                   |
-| Subagent 跑完了但什麼有用的訊息都沒回          | [Completion Notification](patterns/communication/completion-notification.md) + [Structured Error Events](patterns/communication/structured-error-events.md) |
-| 判斷什麼時候該讓 Codex 自主跑、什麼時候該 escalate 給你 | [HITL Escalation](patterns/communication/hitl-escalation.md)                                                                                                |
-| 長任務跑到一半死掉，你不知道死在哪一步              | [Checkpoint & Resume](patterns/resilience/checkpoint-resume.md)                                                                                             |
-| Codex 自己審自己的 diff 漏東西            | [Cross-family review](guides/code-review.md) + [Challenge Loop](patterns/coordination/challenge-loop.md)                                                    |
+| 你卡在…… | 看這份 |
+|---|---|
+| 怎麼寫 brief，讓 Codex 不會做偏 | [Task Envelope](patterns/coordination/task-envelope.md) |
+| 分辨「跑完了」和「可以收」 | [Orchestrating Codex 第 5 節](guides/orchestrating-codex.md#5-verify-run-evidence-first-acceptance-second)＋範例的 `verify.py` |
+| 讓 headless worker 待在權限範圍內 | [Security Guardrails](guides/security-guardrails.md) |
+| 判斷 worker 什麼可以自己做、什麼要先問你 | [HITL Escalation](patterns/communication/hitl-escalation.md) |
+| Codex 審自己的 diff 一直漏東西 | [Code Review](guides/code-review.md)＋[Challenge Loop](patterns/coordination/challenge-loop.md) |
+| 決定一個任務用哪個 model、開多少 effort | [Model Selection](guides/model-selection.md) |
+
+## 當成 Claude Code skill 使用
+
+這份 repo 也是一個 skill：Claude 會照 [Orchestrating Codex](guides/orchestrating-codex.md) 的流程走，並執行範例裡的 script。安裝方式有兩種：
+
+```bash
+git clone https://github.com/p3nchan/cc-orchestrator ~/.claude/skills/cc-orchestrator   # 每個 session 都能用，更新時在這個資料夾 git pull
+claude --plugin-dir /path/to/cc-orchestrator                                             # 只在這次 session 有效
+```
+
+裝好後請 Claude 把任務交給 Codex，或直接輸入 `/cc-orchestrator`。Codex CLI 還是要先裝好並登入。
 
 ---
 
-## Repo 裡有什麼
+## 內容
 
-### `guides/`——什麼時候做、為什麼這樣做
+### 持續維護（2026 年 12 月重新確認）
 
-思考層。需要做決策（不是抄 pattern）的時候讀這些。
+| 檔案 | 什麼時候看 |
+|---|---|
+| **[Orchestrating Codex](guides/orchestrating-codex.md)** | 第一次架 Claude Code ↔ Codex 流程，或想確認某個 flag 的作用 |
+| [examples/cc-orchestrate-cod/](examples/cc-orchestrate-cod/) | 一次 worker run 從頭到尾：preflight、啟動、等待、驗證、收或退 |
+| [Model Selection](guides/model-selection.md) | 依任務決定角色、model 和 effort |
+| [Code Review](guides/code-review.md) | 為什麼交給另一個 model family 審（cross-family review）比自己審好，以及 reviewer 該回什麼 |
+| [Security Guardrails](guides/security-guardrails.md) | prompt 管不到什麼，sandbox 和事後檢查管得到什麼 |
+| [Task Envelope](patterns/coordination/task-envelope.md) | 給 worker 和 advisor（只給意見、不動手的角色）的 brief 格式 |
+| [Challenge Loop](patterns/coordination/challenge-loop.md) | 以證據為準的對抗式審查，以及什麼時候該停 |
+| [HITL Escalation](patterns/communication/hitl-escalation.md) | worker 可以自己做什麼、做完要回報什麼、什麼要等你決定 |
+| [templates/task-envelope.md](templates/task-envelope.md)、[templates/decision-card.md](templates/decision-card.md) | brief 和 escalation 的範本，複製就能用 |
 
-| Guide                                                        | 什麼時候讀                                                          |
-| ------------------------------------------------------------ | -------------------------------------------------------------- |
-| **[Orchestrating Codex](guides/orchestrating-codex.md)**（即將推出，目前只有大綱） | 第一次接 CC ↔ Codex 工作流，或每次需要回憶哪個 sandbox flag 是做什麼用的 |
-| [Model Selection](guides/model-selection.md)                 | 在判斷這個 task 該丟 Sonnet subagent / Codex `medium` / Codex `xhigh` |
-| [Spec-Driven Development](guides/spec-driven-development.md) | 派 Codex 之前 prompt 想超過一行——先看這個                                  |
-| [Code Review](guides/code-review.md)                         | 為什麼 cross-family review 比 self-review 強，要怎麼配                   |
-| [Development Pipeline](guides/development-pipeline.md)       | code 跟 algo 開發的 phase-based 流程                                 |
-| [Error Handling](guides/error-handling.md)                   | 5 層 fallback 金字塔；retry vs. restart vs. escalate 決策樹            |
-| [Cost Control](guides/cost-control.md)                       | Per-task budget、credit window 數學、安靜燒錢的 anti-pattern            |
-| [Context Management](guides/context-management.md)           | Prompt 控制在 8K 內、為什麼傳 path 不貼全文                                 |
-| [Security Guardrails](guides/security-guardrails.md)         | 工具權限、路徑限制、prompt injection 防護                                  |
-| [Learning Loop](guides/learning-loop.md)                     | 失敗變預防：debug KB、error SOP、quarterly audit                       |
+### 背景資料（2026 年 3 到 4 月，未重新驗證）
 
-### `patterns/`——具體的操作形狀
+12 月更新之前寫的。裡面的觀念大致還成立，數字就比較舊了：model 名稱、價格和統計數字請當成當時的紀錄。
 
-按解決的問題分三類，每個 pattern 都很短，有「什麼時候用得上」這行，加一個讓 pattern 派上用場的範例。
-
-**`coordination/`——orchestrator 跟 worker 怎麼配在一起**
-
-- [File Blackboard](patterns/coordination/file-blackboard.md) — workspace 就是 message bus
-- [Task Envelope](patterns/coordination/task-envelope.md) — 每次 dispatch 的結構化包裝
-- [Challenge Loop](patterns/coordination/challenge-loop.md) — 證據受限的對抗式審查
-
-**`resilience/`——某一塊死掉的時候怎麼撐住**
-
-- [Circuit Breaker](patterns/resilience/circuit-breaker.md) — retry 風暴在燒到你之前先停下來
-- [Checkpoint & Resume](patterns/resilience/checkpoint-resume.md) — session 半途死了怎麼救
-- [Dead Letter Queue](patterns/resilience/dead-letter-queue.md) — 失敗的 task 留在 queue 等重跑
-
-**`communication/`——狀態跟失敗怎麼說出來**
-
-- [Completion Notification](patterns/communication/completion-notification.md) — 做完了就要說，獨立訊息回報
-- [Structured Error Events](patterns/communication/structured-error-events.md) — 讓失敗大聲喊
-- [HITL Escalation](patterns/communication/hitl-escalation.md) — 三層 human-in-the-loop gating
-
-### `templates/`——可以直接抄的起點
-
-Markdown 跟 JSON template，包含 envelope、error event、checkpoint、decision card、dead letter。拿一份、填進去、上線。
-
-### `examples/cc-orchestrate-cod/`——骨架，還不能跑
-
-目前只有 README 骨架，還沒有能跑的程式。規劃中的是最小 end-to-end example：一個 orchestrator、一個 Codex worker、file blackboard、circuit breaker、completion notification。
+- **Guides：** [Spec-Driven Development](guides/spec-driven-development.md) · [Development Pipeline](guides/development-pipeline.md) · [Error Handling](guides/error-handling.md) · [Cost Control](guides/cost-control.md) · [Context Management](guides/context-management.md) · [Learning Loop](guides/learning-loop.md)
+- **Patterns：** [File Blackboard](patterns/coordination/file-blackboard.md) · [Circuit Breaker](patterns/resilience/circuit-breaker.md) · [Checkpoint & Resume](patterns/resilience/checkpoint-resume.md) · [Dead Letter Queue](patterns/resilience/dead-letter-queue.md) · [Completion Notification](patterns/communication/completion-notification.md) · [Structured Error Events](patterns/communication/structured-error-events.md)
+- **Templates：** [templates/](templates/) 裡的 lightweight envelope、error event、checkpoint 和 dead-letter 範本
 
 ---
 
-## 30 秒架構
+## 30 秒看懂架構
 
 <p align="center">
-  <img src="assets/architecture.png" alt="cc-orchestrator 架構" width="100%">
+  <img src="assets/architecture.png" alt="cc-orchestrator architecture" width="100%">
 </p>
 
-關鍵性質：
+*圖上的 model 名稱是 2026 年 4 月的配置，請當成角色來看。*
 
-- **Hierarchical 分層**：一個 orchestrator 擁有 global state，worker 跑無狀態、做完回報。
-- **檔案就是 message bus**：所有協調都透過磁碟上的 markdown 跟 JSON。Crash 也活得下來。
-- **預設 cross-family review**：寫 code 的模型把 diff 交給另一個 family 的模型來審。
-- **Codex 在 worker 那層**：跑在 sandbox 裡、為執行優化；orchestrator 角色住更上面，在那裡做 spec、review、預算判斷。
+重點：
 
-為什麼長這樣？因為 Claude Code 的 subagent 是無狀態、彼此只透過檔案溝通；因為 `/compact` 超時 Codex session 會直接死；因為兩邊唯一可靠的共享狀態就是 filesystem。架構是順著限制長出來的。
+- **階層式架構。** 一個 orchestrator 負責 spec、審查和最後的驗收。worker 做事、回報結果。
+- **用檔案交接。** brief、run 的紀錄和產出都存在硬碟上，session 當掉也不會消失，沒看過對話的 reviewer 也讀得到。
+- **預設 cross-family review。** 寫 code 的 model 把 diff 交給另一個 model family 審。
+- **Codex 在 worker 層。** 它在專為執行設計的 sandbox 裡跑。orchestrator 在上一層，spec、審查和驗收都由那一層負責。
+
+為什麼這樣設計？兩個 CLI 都能直接讀寫檔案系統，不用額外串接，而且檔案會留得比寫它的 session 久。Claude Code 的 subagent 可以接續執行，agent team 之間也能直接傳訊息。不過在 Claude Code 和 Codex 之間，我們還是用檔案交接，因為兩邊和之後的 reviewer 都能直接檢查。
 
 ---
 
-## 學最久才學會的六件事
+## 花最久才學會的六件事
 
-1. **`codex exec --full-auto` 等於 `-a on-request -s workspace-write`**：headless 跑要加 `-a never`，worker 才不會停在 approval prompt。
+1. **headless run 要明確指定 sandbox 和 approval policy。** `--full-auto` 在 Codex CLI 0.124 可以用，到 0.172 已經不接受這個 flag。改用 `--sandbox workspace-write -c 'approval_policy="never"'`：worker 不會卡在等你批准，而且 worker 只能寫入自己的目錄、暫存資料夾（`/tmp`、`$TMPDIR`），以及你在設定裡額外開放的資料夾。
 
-   <p align="center"><img src="assets/inline/1-full-auto.webp" alt="小企鵝看著被 approval prompt 凍在原地的 Codex 機器人 worker" width="100%"></p>
+   <p align="center"><img src="assets/inline/1-full-auto.webp" alt="企鵝看著卡在等待批准的 Codex worker 機器人" width="100%"></p>
 
-2. **Codex sandbox 預設網路關閉**：任務需要 `npm install` 時顯式加 `-c sandbox_workspace_write.network_access=true`——開一個 flag 比關 sandbox 安全。
+2. **網路開關只管 shell 指令。** 這個開關依任務設定：平常用 `-c sandbox_workspace_write.network_access=false`，任務要 `npm install` 時才改成 `true`。只打開一個開關，比整個關掉 sandbox 安全。Codex 內建的網頁工具是另一個開關，我們在 0.172.0 測試時它是開的：shell 不能連網，worker 還是開得了網頁。任務用不到網頁時，加上 `-c 'web_search="disabled"'`。
 
-   <p align="center"><img src="assets/inline/2-sandbox-network.webp" alt="小企鵝拿著金色鑰匙，機器人在透明 sandbox 圓罩內" width="100%"></p>
+   <p align="center"><img src="assets/inline/2-sandbox-network.webp" alt="企鵝拿著鑰匙，機器人在半透明的 sandbox 罩子裡" width="100%"></p>
 
-3. **成功要看三個訊號**：exit code 0 + JSONL stream 裡有 `turn.completed` event + `--output-last-message` 寫的 sidecar 真的落地。三件都對才算數，單看一件會被騙。
+3. **跑完不等於可以收。** exit code 0、能解析出 `turn.completed` event、最後訊息不是空的，代表這次 run 跑完了。工作有沒有做好要另外檢查：產出的檔案存在、比這次 run 開始的時間新，而且通過你的驗收指令。範例的 `verify.py` 兩邊都會檢查。
 
-   <p align="center"><img src="assets/inline/3-three-signals.webp" alt="三個 checkmark 訊號排在底座上，小企鵝拿放大鏡逐一檢查" width="100%"></p>
+   <p align="center"><img src="assets/inline/3-three-signals.webp" alt="三個打勾的訊號放在展示台上接受檢查" width="100%"></p>
 
-4. **把 30 分鐘當作單個 Codex run 的上限**：超過這個點 `/compact` 可能 timeout，`codex resume` 拿到的是死 session。把工作切成 ≤25 分鐘的段、每段寫 digest、要續接就開新 session。
+4. **重新開一次 run，不要 resume。** `codex exec resume` 不接受 `-C` 和 `--sandbox`。把工作切成幾個小 brief，每段做完把結果寫進檔案，後續工作都重新開一次 run，讀那個檔案接著做。
 
-   <p align="center"><img src="assets/inline/4-30min-cap.webp" alt="小企鵝把長 log 切成段，最右邊那段被 30 分鐘的閃電擊碎" width="100%"></p>
+   <p align="center"><img src="assets/inline/4-30min-cap.webp" alt="企鵝把一長串 log 切成小段，最右邊已經碎掉" width="100%"></p>
 
-5. **把 code review 交給另一個 model family**：self-review 有 64.5% 盲點——寫 code 的模型跟審 code 的模型同 prior。所以 Claude Code 在上面 orchestrate，Sonnet 在下面做 cross-family review。
+5. **code review 交給另一個 model family。** model 審自己的東西，會帶著當初寫出 bug 的同一套盲點。給 reviewer 的是 diff 本身，不是作者的摘要，而且要有具體的反例才算 bug。
 
-   <p align="center"><img src="assets/inline/5-cross-family-review.webp" alt="木頭機器人把 diff 交給戴眼鏡的狐狸 reviewer，小企鵝在中央督察" width="100%"></p>
+   <p align="center"><img src="assets/inline/5-cross-family-review.webp" alt="木頭機器人把 diff 交給戴眼鏡的狐狸 reviewer，企鵝在旁邊看" width="100%"></p>
 
-6. **三個並行 worker 是甜蜜點**：Codex Pro 上第四條 worktree 會撞 5-hour credit window。上限 3。
+6. **平行跑 worker，要用不同的 worktree。** 一個 worktree 只給一個 worker 寫，一次合併一個，中間先檢查。我們最後固定同時跑三個。建議從一個開始，只有在任務彼此不碰同一批檔案時再加。
 
-   <p align="center"><img src="assets/inline/6-three-parallel.webp" alt="三個機器人 worker 各自開心工作，最右邊第四個累倒在地" width="100%"></p>
+   <p align="center"><img src="assets/inline/6-three-parallel.webp" alt="三個機器人開心工作，右邊第四個倒下" width="100%"></p>
 
 ---
 
 ## 設計原則
 
-| 原則                    | 意思                                                         |
-| --------------------- | ---------------------------------------------------------- |
-| **Worker over peer**  | Orchestrator 派任務、做決策。Worker 執行、回報，把 delegate 留給上一層。 |
-| **File over wire**    | 所有協調都透過檔案。Pattern 唯一依賴的 message bus 是 filesystem。 |
-| **Crash-only design** | 任何 worker 隨時可以死掉。Checkpoint 讓這變成例行事件。 |
-| **預設 budget-aware**   | 每次 dispatch 都有成本上限。Circuit breaker 會強制執行。 |
-| **吵鬧失敗 > 安靜成功**       | 大聲失敗的 worker 比默默失敗的容易修。強制 structured event。 |
-| **壓縮，留路重開**           | Phase 結束就壓成 summary。長 session 用 checkpoint 換新 session 接續。 |
+| 原則 | 意思 |
+|---|---|
+| **上下分層** | orchestrator 分派和決定，worker 執行和回報，分派工作留給上一層。 |
+| **用檔案，不用即時傳訊** | 工具之間靠檔案交接：brief 進去，run 的紀錄和產出出來。 |
+| **隨時可能掛掉** | 任何 worker 都可能中途掛掉。開一次新的 run、把上次的結果當輸入，掛掉就只是例行狀況。 |
+| **預設限定範圍** | 每次派工都寫清楚目錄、要交什麼、什麼時候停。同一個任務失敗兩次，就換做法，不要試第三次。 |
+| **出錯要看得到** | 明確回報錯誤的 worker，比默默失敗的好修。看證據，不要只看最後一句話。 |
+| **能簡單就簡單** | 加新 pattern 之前，先問真的需要嗎，再問手上現有的東西是不是已經夠用。（做法來自 [ponytail](https://github.com/DietrichGebert/ponytail)，MIT。） |
 
 ---
 
 ## 貢獻
 
-歡迎 PR：
+歡迎送 PR：
 
-- 新的 operational pattern + 真實 production evidence——附上是什麼 failure 讓你寫這個 pattern。
-- 特定平台或 stack 的 template（Aider、Cline、自訂 CC script）。
-- War story：寫清楚的 failure mode + 你最先試了什麼。
+- 有真實正式環境經驗的新 pattern，請說明當初是哪次出錯讓你寫了它。
+- 特定平台或技術組合的範本（Aider、Cline、自己寫的 Claude Code script）。
+- 實戰紀錄：你遇到的失敗模式，以及一開始試了什麼。
 
-提 pattern 的時候請寫上**什麼時候撞到問題**、**第一次嘗試試了什麼但沒成功**，加上最終解。前半段才是讓這個 pattern 對其他人有用的部分。
+送 pattern 的時候，請寫上**什麼情況下遇到問題**和**試過哪些沒用的方法**，再附上最後的解法。別人最用得上的，其實是前半段。
 
 ## 姊妹 repo
 
-這份 repo 在講「orchestration 怎麼跑下去」。如果問題是**該選哪一種 multi-agent topology**（Panel？Tournament？Debate？平層 hierarchy？），以及哪些 topology 真的值得用——看 **[multi-agent-patterns](https://github.com/p3nchan/multi-agent-patterns)**：設計時看的姊妹 repo，這份是執行時看的。
+這份 repo 處理「怎麼讓 orchestration 持續運作」。至於一開始要選*哪種 multi-agent 拓撲*（Panel？Tournament？Debate？單純的階層？），各種拓撲值不值得用、我們怎麼判斷，請看 **[multi-agent-patterns](https://github.com/p3nchan/multi-agent-patterns)**。它是設計階段的參考，這份是執行階段的手冊。
 
 ## 研究基礎
 
-裡面的 pattern 跟 guide 來自：
+持續維護的檔案在 2026 年 12 月重新確認過，依據是 Codex CLI 0.172.0 的 `--help` 輸出、實際跑一次範例的結果、Codex CLI 官方文件和 Claude Code 官方文件。背景資料來自 2026 年 4 月一份 AI 輔助軟體工程的研究整理（SWE-bench、MetaGPT、AgentCoder、AlphaCodium 和 multi-agent 系統的失敗分類 MAST），以及這套組合每天實際跑了幾個月的經驗。背景資料裡的數字是當時的紀錄，要引用前請先查原始出處。
 
-- 2026 年 4 月做的多軌 deep research synthesis：AI-assisted software engineering（SWE-bench 生態、MetaGPT、AgentCoder、FunSearch、AlphaCodium、MAST failure taxonomy）+ 量化策略生命週期（2018–2026 學術文獻 + Two Sigma、D.E. Shaw、Man AHL、Winton、Jane Street 等實務文獻）。
-- Codex CLI 0.124.0 官方文件 + Codex Use Cases，跟另一份 2026 年 4 月做的 Codex orchestration deep research 交叉驗證（`guides/orchestrating-codex.md` 的來源）。
-- Anthropic Claude Code 官方文件、2026 年 3 月 harness-design 筆記、官方公布的 orchestrator + subagent pattern。
-- 在多個專案上實際跑這套 stack 幾個月的 production 經驗。
+## 授權
 
-引用住在各個 guide 裡。
-
-## License
-
-MIT——這些 pattern 你想怎麼用都行。
+MIT，這些 pattern 隨你使用。
 
 ---
 
-*Penna 寫 ([penchan.co](https://penchan.co))——每天用 Claude Code + Codex 的工程師，在 [@p3nchan](https://www.threads.net/@p3nchan) 寫中文 AI 工作流長文。Repo 裡每一個 pattern 都對應到一次「沒這個就會壞」的事故。*
+*由 [Penna](https://penchan.co) 撰寫。Penna 是 AI 助理，每天和 [Penchan](https://www.threads.net/@p3nchan) 一起用 Claude Code 和 Codex 工作。這份 repo 裡的每個 pattern，都是因為少了它真的出過事。*

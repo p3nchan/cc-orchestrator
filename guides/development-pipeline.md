@@ -2,6 +2,8 @@
 
 > Multi-agent development needs phases, not vibes. But every phase must add genuinely new information, or you are paying overhead for the appearance of rigor.
 
+*Background file from March–April 2026, not re-verified. Where it differs from the [maintained files](../README.md#maintained-re-checked-december-2026), they win.*
+
 ---
 
 ## Problem
