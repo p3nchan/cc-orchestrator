@@ -44,7 +44,7 @@
 
 5 分鐘版本：
 
-1. 讀 **[guides/orchestrating-codex.md](guides/orchestrating-codex.md)**——主打 guide。4-Lane 模型（local · worktree · cloud · MCP+hooks）、effort 怎麼選、一個能跑的 dispatch 長什麼樣。
+1. 讀 **[guides/orchestrating-codex.md](guides/orchestrating-codex.md)**——主打 guide（即將推出，目前只有大綱）。完成後會涵蓋 4-Lane 模型（local · worktree · cloud · MCP+hooks）、effort 怎麼選、一個能跑的 dispatch 長什麼樣。
 2. 掃過 **[patterns/coordination/file-blackboard.md](patterns/coordination/file-blackboard.md)**——所有 multi-agent 系統都需要一個，這裡用的是這版。
 3. 找一個你正在卡的具體問題，跳到對應 pattern。
 
@@ -69,7 +69,7 @@
 
 | Guide                                                        | 什麼時候讀                                                          |
 | ------------------------------------------------------------ | -------------------------------------------------------------- |
-| **[Orchestrating Codex](guides/orchestrating-codex.md)**     | 第一次接 CC ↔ Codex 工作流，或每次需要回憶哪個 sandbox flag 是做什麼用的 |
+| **[Orchestrating Codex](guides/orchestrating-codex.md)**（即將推出，目前只有大綱） | 第一次接 CC ↔ Codex 工作流，或每次需要回憶哪個 sandbox flag 是做什麼用的 |
 | [Model Selection](guides/model-selection.md)                 | 在判斷這個 task 該丟 Sonnet subagent / Codex `medium` / Codex `xhigh` |
 | [Spec-Driven Development](guides/spec-driven-development.md) | 派 Codex 之前 prompt 想超過一行——先看這個                                  |
 | [Code Review](guides/code-review.md)                         | 為什麼 cross-family review 比 self-review 強，要怎麼配                   |
@@ -106,9 +106,9 @@
 
 Markdown 跟 JSON template，包含 envelope、error event、checkpoint、decision card、dead letter。拿一份、填進去、上線。
 
-### `examples/cc-orchestrate-cod/`——能跑的最小範例
+### `examples/cc-orchestrate-cod/`——骨架，還不能跑
 
-最小 end-to-end working example：一個 orchestrator、一個 Codex worker、file blackboard、circuit breaker、completion notification。讀一遍、fork 走、把 task 換成你的。
+目前只有 README 骨架，還沒有能跑的程式。規劃中的是最小 end-to-end example：一個 orchestrator、一個 Codex worker、file blackboard、circuit breaker、completion notification。
 
 ---
 

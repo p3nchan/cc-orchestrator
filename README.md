@@ -44,7 +44,7 @@ That sounds clean in a slide. In practice the seams are everywhere — sandbox b
 
 If you have 5 minutes:
 
-1. Read **[guides/orchestrating-codex.md](guides/orchestrating-codex.md)** — the headline guide. The 4-Lane model (local · worktree · cloud · MCP+hooks), how to pick effort, what a working dispatch actually looks like.
+1. Read **[guides/orchestrating-codex.md](guides/orchestrating-codex.md)** — the headline guide (coming soon — currently an outline). It will cover the 4-Lane model (local · worktree · cloud · MCP+hooks), how to pick effort, what a working dispatch actually looks like.
 2. Skim **[patterns/coordination/file-blackboard.md](patterns/coordination/file-blackboard.md)** — every multi-agent system needs one. This is the one used here.
 3. Pick a problem you actually have and jump to its pattern.
 
@@ -69,7 +69,7 @@ The thinking. Read these when you need to make a decision rather than copy a pat
 
 | Guide | When to read |
 |---|---|
-| **[Orchestrating Codex](guides/orchestrating-codex.md)** | Setting up your CC ↔ Codex loop for the first time, or every time you need to remind yourself which sandbox flag does what |
+| **[Orchestrating Codex](guides/orchestrating-codex.md)** (coming soon — currently an outline) | Setting up your CC ↔ Codex loop for the first time, or every time you need to remind yourself which sandbox flag does what |
 | [Model Selection](guides/model-selection.md) | Choosing whether this task is Sonnet subagent / Codex `medium` / Codex `xhigh` |
 | [Spec-Driven Development](guides/spec-driven-development.md) | Sending a Codex run with more than a one-line prompt — read this first |
 | [Code Review](guides/code-review.md) | Why cross-family review beats self-review, and what to set up instead |
@@ -103,9 +103,9 @@ The patterns are grouped by the problem each one solves. Each pattern is short, 
 
 Markdown and JSON templates for envelopes, error events, checkpoints, decision cards, and dead letters. Lift one, fill it in, ship.
 
-### `examples/cc-orchestrate-cod/` — the smallest thing that runs
+### `examples/cc-orchestrate-cod/` — a skeleton, not yet runnable
 
-A minimal end-to-end working example: one orchestrator, one Codex worker, file blackboard, circuit breaker, completion notification. Read it once, fork it, replace the task with yours.
+Currently only a README skeleton; the runnable code is not there yet. It is planned as a minimal end-to-end example: one orchestrator, one Codex worker, file blackboard, circuit breaker, completion notification.
 
 ---
 
